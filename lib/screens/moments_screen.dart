@@ -53,7 +53,7 @@ class _MomentsScreenState extends State<MomentsScreen> {
   ];
 
   Set<String> favoriIsimleri = {};
-  String? _currentUserName; // <-- Burada değişkeni tanımladık
+  String? _currentUserName;
 
   @override
   void initState() {
@@ -88,81 +88,103 @@ class _MomentsScreenState extends State<MomentsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 1,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back,
-            color: Colors.deepPurple,
-            size: 28,
-          ),
-          onPressed: () {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (context) => const ExploreScreen()),
-            );
-          },
-        ),
-        title: const Text(
-          "MOMENTS",
-          style: TextStyle(
-            color: Colors.deepPurple,
-            fontWeight: FontWeight.bold,
-            fontSize: 22,
-            letterSpacing: 1.2,
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color(0xFFB2A4FF),
+              Color(0xFFFFC1C1),
+            ],
           ),
         ),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(
-              Icons.favorite_border,
-              color: Colors.red,
-              size: 28,
-            ),
-            onPressed: () async {
-              if (!await GuestAccessService.ensureLoggedIn(context)) {
-                return;
-              }
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => FavoriPage(
-                    favoriTipi: "moments",
-                    previousScreen: const MomentsScreen(),
+        child: SafeArea(
+          child: Column(
+            children: [
+              AppBar(
+                backgroundColor: Colors.transparent,
+                elevation: 0,
+                leading: IconButton(
+                  icon: const Icon(
+                    Icons.arrow_back,
+                    color: Colors.white,
+                    size: 28,
+                  ),
+                  onPressed: () {
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(
+                          builder: (context) => const ExploreScreen()),
+                    );
+                  },
+                ),
+                title: const Text(
+                  "MOMENTS",
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 22,
+                    letterSpacing: 1.2,
                   ),
                 ),
-              ).then((_) {
-                _favorileriYukle();
-              });
-            },
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: ListView.builder(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-        itemCount: posts.length,
-        itemBuilder: (context, index) {
-          final post = posts[index];
+                centerTitle: true,
+                actions: [
+                  IconButton(
+                    icon: const Icon(
+                      Icons.favorite_border,
+                      color: Colors.red,
+                      size: 28,
+                    ),
+                    onPressed: () async {
+                      if (!await GuestAccessService.ensureLoggedIn(context)) {
+                        return;
+                      }
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => FavoriPage(
+                            favoriTipi: "moments",
+                            previousScreen: const MomentsScreen(),
+                          ),
+                        ),
+                      ).then((_) {
+                        _favorileriYukle();
+                      });
+                    },
+                  ),
+                  const SizedBox(width: 8),
+                ],
+              ),
+              Expanded(
+                child: ListView.builder(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                  itemCount: posts.length,
+                  itemBuilder: (context, index) {
+                    final post = posts[index];
 
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 10.0),
-            child: MomentsPostCard(
-              userName: post["userName"],
-              displayName: post["displayName"],
-              userPhoto: post["userPhoto"],
-              postImage: post["postImage"],
-              description: post["description"],
-              likes: post["likes"],
-              comments: post["comments"],
-              timePosted: post["timePosted"],
-              currentUserName: _currentUserName ?? 'Bilinmeyen Kullanıcı',
-            ),
-          );
-        },
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10.0),
+                      child: MomentsPostCard(
+                        userName: post["userName"],
+                        displayName: post["displayName"],
+                        userPhoto: post["userPhoto"],
+                        postImage: post["postImage"],
+                        description: post["description"],
+                        likes: post["likes"],
+                        comments: post["comments"],
+                        timePosted: post["timePosted"],
+                        currentUserName:
+                            _currentUserName ?? 'Bilinmeyen Kullanıcı',
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
       bottomNavigationBar: CustomBottomNavBar(
         currentIndex: 2,

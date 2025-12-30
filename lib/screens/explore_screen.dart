@@ -1,20 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zoozy/components/CaregiverCard.dart';
-import 'package:zoozy/components/SimplePetCard.dart';
 import 'package:zoozy/components/bottom_navigation_bar.dart';
 import 'package:zoozy/screens/backers_list_screen.dart';
-import 'package:zoozy/screens/broadcast_page.dart';
 import 'package:zoozy/screens/caregiverProfilPage.dart';
-import 'package:zoozy/screens/favori_page.dart';
 import 'package:zoozy/services/favorite_service.dart';
-// BackersNearbyScreen'in dışarıdan import edildiği varsayılmıştır
-import 'package:zoozy/screens/login_page.dart';
-
-// Tema Renkleri
-const Color _primaryColor = Colors.deepPurple;
-const Color _secondaryColor = Color(0xFFF3E5F5); // Hafif leylak/mor arka plan
-const Color _accentColor = Colors.purple; // Kategori ikonları için
 
 class ExploreScreen extends StatefulWidget {
   const ExploreScreen({super.key});
@@ -26,16 +15,10 @@ class ExploreScreen extends StatefulWidget {
 class _ExploreScreenState extends State<ExploreScreen> {
   int selectedCategoryIndex = -1;
   Set<String> favoriIsimleri = {};
-  Future<void> _logout() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.clear(); // Oturum bilgilerini temizler
 
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(builder: (context) => const LoginPage()),
-      (route) => false,
-    );
-  }
+  static const Color primaryPurple = Color(0xFF8E7CC3);
+  static const Color accentPurple = Color.fromARGB(255, 219, 180, 195);
+  static const Color softBg = Color(0xFFF3EDFF); // Açık lila arka plan
 
   final caregivers = [
     {
@@ -58,10 +41,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
     },
   ];
 
-  final pets = [
-    {"image": "assets/images/pet1.jpeg", "name": "Buddy", "owner": "Alice"},
-    {"image": "assets/images/pet2.jpeg", "name": "Charlie", "owner": "Bob"},
-    {"image": "assets/images/pet3.jpg", "name": "Max", "owner": "Carol"},
+  final categories = [
+    {"icon": Icons.house_rounded, "label": "Pansiyon"},
+    {"icon": Icons.wb_sunny_rounded, "label": "Gündüz"},
+    {"icon": Icons.chair_alt_rounded, "label": "Evde Bakım"},
+    {"icon": Icons.directions_walk_rounded, "label": "Gezdirme"},
+    {"icon": Icons.local_taxi_rounded, "label": "Taksi"},
+    {"icon": Icons.cut_rounded, "label": "Bakım"},
+    {"icon": Icons.school_rounded, "label": "Eğitim"},
+    {"icon": Icons.grid_view_rounded, "label": "Hepsi"},
   ];
 
   @override
@@ -70,71 +58,39 @@ class _ExploreScreenState extends State<ExploreScreen> {
     _favorileriYukle();
   }
 
-  /// Backend'den favori bakıcı isimlerini yükler.
   Future<void> _favorileriYukle() async {
-    try {
-      final favoriteService = FavoriteService();
-      final favorites =
-          await favoriteService.getUserFavorites(tip: "caregiver");
-      final mevcutIsimler = favorites.map((f) => f.title).toSet();
-      setState(() {
-        favoriIsimleri = mevcutIsimler;
-      });
-    } catch (e) {
-      print('Favori yükleme hatası: $e');
-      // Hata durumunda boş set kullan
-      setState(() {
-        favoriIsimleri = <String>{};
-      });
-    }
+    final service = FavoriteService();
+    final favorites = await service.getUserFavorites(tip: "caregiver");
+    setState(() => favoriIsimleri = favorites.map((e) => e.title).toSet());
   }
 
-  // Kategoriye tıklandığında BackersNearbyScreen'e yönlendirir.
-  void _navigateToCategoryScreen() {
-    // BackersNearbyScreen'in import edildiği varsayılmıştır.
-    Navigator.push(context,
-        MaterialPageRoute(builder: (context) => const BackersNearbyScreen()));
+  void _onCategoryTap(int index) async {
+    setState(() => selectedCategoryIndex = index);
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const BackersListScreen()),
+    );
+    setState(() => selectedCategoryIndex = -1);
   }
 
-  // Caregiver Profil Sayfasına göndermek için örnek veri üretir.
-  Map<String, dynamic> _fetchCaregiverData(int index) {
-    final caregiver = caregivers[index];
-    final String name = caregiver["name"] as String;
-    final String imagePath = caregiver["image"] as String;
-
-    return {
-      "displayName": name,
-      "userName": name.toLowerCase().replaceAll(RegExp(r'[^\w]+'), '_'),
-      "location": "İstanbul/Kadıköy",
-      "bio": "Hayvan dostlarımıza sevgiyle bakıyoruz!",
-      "userPhoto": imagePath,
-      "userSkills": caregiver["suitability"],
-      "otherSkills": "Oyun Zamanı, İlk Yardım",
-      "moments": List<Map<String, dynamic>>.empty(),
-      "reviews": List<Map<String, dynamic>>.empty(),
-      "followers": 50 + index * 10,
-      "following": 20,
-    };
-  }
-
-  // Caregiver Profil Sayfasına yönlendirme işlevi
   void _navigateToCaregiverProfile(int index) {
-    final data = _fetchCaregiverData(index);
+    final c = caregivers[index];
+
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => CaregiverProfilpage(
-          displayName: data["displayName"],
-          userName: data["userName"],
-          location: data["location"],
-          bio: data["bio"],
-          userPhoto: data["userPhoto"],
-          userSkills: data["userSkills"],
-          otherSkills: data["otherSkills"],
-          moments: data["moments"] as List<Map<String, dynamic>>,
-          reviews: data["reviews"] as List<Map<String, dynamic>>,
-          followers: data["followers"] as int,
-          following: data["following"] as int,
+          displayName: c["name"] as String,
+          userName: (c["name"] as String)
+              .toLowerCase()
+              .replaceAll(RegExp(r'[^\w]+'), '_'),
+          location: "İstanbul",
+          bio: "Hayvan dostlarınıza sevgiyle bakıyorum 🐾",
+          userPhoto: c["image"] as String,
+          userSkills: c["suitability"] as String,
+          otherSkills: "Oyun, Beslenme, İlk Yardım",
+          moments: const [],
+          reviews: const [],
         ),
       ),
     );
@@ -142,86 +98,148 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Ekran genişliğini alarak orantılı tasarıma yardımcı oluyoruz
-    final double screenWidth = MediaQuery.of(context).size.width;
-    // Dinamik kenar boşluğu
-    final double horizontalListPadding = screenWidth * 0.04;
-
-    final categories = [
-      {"icon": Icons.house, "label": "Pansiyon"},
-      {"icon": Icons.wb_sunny, "label": "Gündüz Bakımı"},
-      {"icon": Icons.chair_alt, "label": "Evde Bakım"},
-      {"icon": Icons.directions_walk, "label": "Gezdirme"},
-      {"icon": Icons.local_taxi, "label": "Taksi"},
-      {"icon": Icons.cut, "label": "Bakım"},
-      {"icon": Icons.school, "label": "Eğitim"},
-      {"icon": Icons.more_horiz, "label": "Diğer"},
-    ];
+    final sw = MediaQuery.of(context).size.width;
+    final sh = MediaQuery.of(context).size.height;
 
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 2,
-        leading: const Padding(
-          padding: EdgeInsets.only(left: 16.0),
-          child: Icon(Icons.pets, color: _primaryColor, size: 28),
+      backgroundColor: softBg,
+      body: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        child: Column(
+          children: [
+            _buildTopSection(sh),
+            const SizedBox(height: 30),
+            _sectionTitleWithButton("Popüler Bakıcılar"),
+            _buildCaregiverSection(sw),
+            const SizedBox(height: 30),
+            _sectionTitle("Zoozy Farkı"),
+            _buildInfoCards(),
+            const SizedBox(height: 120),
+          ],
         ),
-        title: const Align(
-          alignment: Alignment.centerLeft,
-          child: Text(
-            "ZOOZY",
-            style: TextStyle(
-              color: _primaryColor,
-              fontWeight: FontWeight.bold,
-              fontSize: 22,
-              letterSpacing: 1.5,
+      ),
+      bottomNavigationBar: const CustomBottomNavBar(
+        currentIndex: 0,
+        selectedColor: primaryPurple,
+        unselectedColor: Colors.grey,
+      ),
+    );
+  }
+
+  // Üst bölüm
+  Widget _buildTopSection(double sh) {
+    final headerHeight = sh < 700 ? 320.0 : sh * 0.40;
+
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          height: headerHeight,
+          width: double.infinity,
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFFB2A4FF), Color(0xFFFFC1C1)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.only(
+              bottomLeft: Radius.circular(50),
+              bottomRight: Radius.circular(50),
+            ),
+          ),
+          child: const SafeArea(
+            child: Column(
+              children: [
+                SizedBox(height: 100),
+                Text(
+                  "ZOOZY'ye Hoş Geldin 💜",
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                SizedBox(height: 8),
+                Text(
+                  "Dostun için güvenle seç",
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 14,
+                  ),
+                ),
+              ],
             ),
           ),
         ),
-        actions: [
-          // ❤️ Favoriler
-          IconButton(
-            icon:
-                const Icon(Icons.favorite_border, color: Colors.red, size: 28),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => FavoriPage(
-                    favoriTipi: "explore",
-                    previousScreen: const ExploreScreen(),
-                  ),
-                ),
-              ).then((_) {
-                _favorileriYukle();
-              });
-            },
-          ),
+        Padding(
+          padding:
+              EdgeInsets.only(top: headerHeight - 130, left: 16, right: 16),
+          child: _buildServiceSelector(),
+        ),
+      ],
+    );
+  }
 
-          // 🚪 Çıkış
-          IconButton(
-            icon: const Icon(Icons.logout, color: _primaryColor, size: 26),
-            onPressed: () {
-              showDialog(
-                context: context,
-                builder: (context) => AlertDialog(
-                  title: const Text("Çıkış Yap"),
-                  content:
-                      const Text("Hesabınızdan çıkış yapmak istiyor musunuz?"),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text("İptal"),
+  Widget _buildServiceSelector() {
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(30),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.purple.withOpacity(0.12),
+            blurRadius: 25,
+            offset: const Offset(0, 12),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            "Hizmet Seç",
+            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
+          ),
+          const SizedBox(height: 20),
+          GridView.builder(
+            shrinkWrap: true,
+            padding: EdgeInsets.zero,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: categories.length,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 4,
+              mainAxisSpacing: 22,
+              crossAxisSpacing: 12,
+              childAspectRatio: 0.8,
+            ),
+            itemBuilder: (context, i) {
+              final cat = categories[i];
+              return InkWell(
+                onTap: () => _onCategoryTap(i),
+                borderRadius: BorderRadius.circular(40),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFF3EDFF),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        cat["icon"] as IconData,
+                        size: 30,
+                        color: primaryPurple,
+                      ),
                     ),
-                    TextButton(
-                      onPressed: () {
-                        Navigator.pop(context);
-                        _logout();
-                      },
-                      child: const Text(
-                        "Çıkış Yap",
-                        style: TextStyle(color: Colors.red),
+                    const SizedBox(height: 8),
+                    Text(
+                      cat["label"] as String,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ],
@@ -229,181 +247,157 @@ class _ExploreScreenState extends State<ExploreScreen> {
               );
             },
           ),
-
-          const SizedBox(width: 8),
         ],
       ),
-      body: SingleChildScrollView(
-        // Padding değeri dışarıdaki kenar boşlukları ayarlar
-        padding: EdgeInsets.symmetric(
-            horizontal: horizontalListPadding, vertical: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // --- KATEGORİLER ---
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: categories.length,
-              // Kategori düğmeleri için responsive grid ayarları
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 4,
-                mainAxisSpacing: screenWidth * 0.05, // Dikey aralık
-                crossAxisSpacing: screenWidth * 0.02, // Yatay aralık
-                childAspectRatio: 0.85, // Orantıyı daha iyi ayarla
-              ),
-              itemBuilder: (context, index) {
-                final cat = categories[index];
-                final isSelected = index == selectedCategoryIndex;
-                return InkWell(
-                  borderRadius: BorderRadius.circular(40),
-                  onTap: () {
-                    _navigateToCategoryScreen();
-                    setState(() {
-                      selectedCategoryIndex = isSelected ? -1 : index;
-                    });
-                  },
-                  child: Column(
-                    children: [
-                      CircleAvatar(
-                        radius: screenWidth *
-                            0.07, // Ekran genişliğine göre boyutlandır
-                        // 🛠️ DÜZELTME: Tıklanmadığında arka plan rengi (_secondaryColor)
-                        backgroundColor:
-                            isSelected ? _primaryColor : _secondaryColor,
-                        child: Icon(
-                          cat["icon"] as IconData,
-                          // 🛠️ DÜZELTME: Tıklanmadığında ikon rengi (_accentColor)
-                          color: isSelected ? Colors.white : _accentColor,
-                          size: screenWidth * 0.06, // İkon boyutunu da orantıla
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        cat["label"] as String,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize:
-                              screenWidth * 0.032, // Font boyutunu orantıla
-                          fontWeight:
-                              isSelected ? FontWeight.bold : FontWeight.normal,
-                          color: isSelected ? _primaryColor : Colors.black,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-            const SizedBox(height: 30),
+    );
+  }
 
-            // --- CAREGIVER BAŞLIK ---
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  "Yakınınızdaki Bakıcılar",
-                  style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 18,
-                      color: _primaryColor),
-                ),
-                TextButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (context) => const BackersListScreen()),
-                    );
-                  },
-                  child: const Text(
-                    "Daha Fazla >",
-                    style: TextStyle(
-                        color: _accentColor, fontWeight: FontWeight.w600),
-                  ),
-                ),
-              ],
+  Widget _buildCaregiverSection(double sw) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 20),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(30),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.06),
+              blurRadius: 25,
+              offset: const Offset(0, 12),
             ),
-            const SizedBox(height: 8),
-
-            // --- CAREGIVER KARTLARI (Yatay Kaydırma) ---
-            SizedBox(
-              height:
-                  screenWidth * 0.6, // Yüksekliği ekran genişliğine göre ayarla
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                itemCount: caregivers.length,
-                itemBuilder: (context, index) {
-                  final c = caregivers[index];
-                  final isFav = favoriIsimleri.contains(c["name"]);
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 12),
-                    child: SizedBox(
-                      width: screenWidth * 0.45, // Kart genişliğini ayarla
-                      child: GestureDetector(
-                        onTap: () => _navigateToCaregiverProfile(index),
-                        behavior: HitTestBehavior.opaque,
-                        child: CaregiverCardAsset(
-                          name: c["name"] as String,
-                          imagePath: c["image"] as String,
-                          suitability: c["suitability"] as String,
-                          price: c["price"] as double,
-                          isFavorite: isFav,
-                          onFavoriteChanged: () {
-                            _favorileriYukle();
-                          },
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 24),
-
-            // --- PETS BAŞLIK ---
-            const Text(
-              "Topluluktaki Evcil Hayvanlar",
-              style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18,
-                  color: _primaryColor),
-            ),
-            const SizedBox(height: 8),
-
-            // --- PET KARTLARI (Yatay Kaydırma) ---
-            SizedBox(
-              height: screenWidth *
-                  0.45, // Yüksekliği ekran genişliğine göre ayarla
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                itemCount: pets.length,
-                itemBuilder: (context, index) {
-                  final pet = pets[index];
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 12),
-                    child: SizedBox(
-                      width: screenWidth * 0.35, // Kart genişliğini ayarla
-                      child: SimplePetCard(
-                        imagePath: pet["image"] as String,
-                        name: pet["name"] as String,
-                        ownerName: pet["owner"] as String,
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 24),
           ],
         ),
+        child: SizedBox(
+          height: 290,
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.only(left: 16),
+            itemCount: caregivers.length,
+            itemBuilder: (context, i) {
+              final c = caregivers[i];
+              return Container(
+                width: sw * 0.65,
+                margin: const EdgeInsets.only(right: 16),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _navigateToCaregiverProfile(i),
+                  child: CaregiverCardAsset(
+                    name: c["name"] as String,
+                    imagePath: c["image"] as String,
+                    suitability: c["suitability"] as String,
+                    price: c["price"] as double,
+                    isFavorite: favoriIsimleri.contains(c["name"]),
+                    onFavoriteChanged: _favorileriYukle,
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
       ),
-      bottomNavigationBar: CustomBottomNavBar(
-        currentIndex: 0,
-        selectedColor: _primaryColor,
-        unselectedColor: Colors.grey,
+    );
+  }
+
+  Widget _buildInfoCards() {
+    return SizedBox(
+      height: 160,
+      child: PageView(
+        controller: PageController(viewportFraction: 0.9),
+        children: [
+          _infoCard(Icons.verified_rounded, "Güvenli Patiler",
+              "Tüm bakıcılar doğrulanır"),
+          _infoCard(Icons.support_agent_rounded, "7/24 Destek",
+              "Zoozy her an yanında"),
+        ],
+      ),
+    );
+  }
+
+  Widget _infoCard(IconData icon, String title, String desc) {
+    return Container(
+      margin: const EdgeInsets.all(10),
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [
+            Color.fromARGB(255, 162, 94, 226),
+            Color.fromARGB(255, 223, 59, 141),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(30),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 36, color: Colors.white),
+          const SizedBox(width: 16),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(title,
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900)),
+              const SizedBox(height: 6),
+              Text(desc,
+                  style: const TextStyle(color: Colors.white70, fontSize: 13)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sectionTitle(String text) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Text(
+          text,
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+        ),
+      ),
+    );
+  }
+
+  Widget _sectionTitleWithButton(String title) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF4B3C8C),
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              // Şimdilik tüm bakıcılar ikonlarının olduğu yere scroll
+            },
+            style: TextButton.styleFrom(
+              backgroundColor: primaryPurple.withOpacity(0.1),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+            ),
+            child: const Text(
+              "Tüm Bakıcılar",
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: primaryPurple,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

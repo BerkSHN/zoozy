@@ -210,8 +210,6 @@ class _BackersListScreenState extends State<BackersListScreen> {
                         bio: "Profesyonel hizmet",
                         userSkills: backer['service'],
                         otherSkills: "",
-                        followers: 120,
-                        following: 30,
                         reviews: const [],
                         moments: const [],
                       ),

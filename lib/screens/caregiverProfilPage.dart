@@ -12,11 +12,9 @@ import 'package:zoozy/services/comment_service_http.dart';
 import 'package:zoozy/services/favorite_service.dart';
 import 'package:zoozy/services/guest_access_service.dart';
 
-// 🎨 Tema Renkleri
-const Color primaryPurple = Colors.deepPurple;
-const Color statCardColor = Color(0xFFF0EFFF);
-const Color skillChipColor = Color(0xFF7E57C2);
-const Color accentColor = Color(0xFFF06292);
+/// 🎨 RENKLER
+const Color primaryPurple = Color.fromARGB(255, 142, 85, 196);
+const Color softLilac = Color.fromARGB(255, 119, 73, 161);
 
 class CaregiverProfilpage extends StatefulWidget {
   final String displayName;
@@ -68,7 +66,7 @@ class _CaregiverProfilpageState extends State<CaregiverProfilpage> {
 
   Future<void> _loadCurrentUser() async {
     final prefs = await SharedPreferences.getInstance();
-    _currentUserName = prefs.getString('username') ?? 'Bilinmeyen Kullanıcı';
+    _currentUserName = prefs.getString('username') ?? 'Kullanıcı';
     setState(() {});
   }
 
@@ -81,20 +79,18 @@ class _CaregiverProfilpageState extends State<CaregiverProfilpage> {
   }
 
   Future<void> _loadComments() async {
-    // Caregiver profilleri için cardId formatı: "caregiver_username"
     final cardId = "caregiver_${widget.userName}";
-    _comments = await _commentService.getCommentsForCard(cardId,
-        userName: widget.userName);
+    _comments = await _commentService.getCommentsForCard(
+      cardId,
+      userName: widget.userName,
+    );
     setState(() {});
   }
 
   Future<void> _onCommentAdded(Comment comment) async {
-    // Caregiver profilleri için cardId formatı: "caregiver_username"
     final cardId = "caregiver_${widget.userName}";
     final success = await _commentService.addComment(cardId, comment);
-    if (success) {
-      await _loadComments();
-    }
+    if (success) await _loadComments();
   }
 
   Future<void> _toggleFavorite(BuildContext context) async {
@@ -108,272 +104,243 @@ class _CaregiverProfilpageState extends State<CaregiverProfilpage> {
       tip: "caregiver",
     );
 
-    bool success;
-    String message;
-
     if (_isFavorite) {
-      success = await _favoriteService.removeFavorite(
+      await _favoriteService.removeFavorite(
         title: item.title,
         tip: item.tip,
         imageUrl: item.imageUrl,
       );
-      message = "Favorilerden çıkarıldı.";
     } else {
-      success = await _favoriteService.addFavorite(item);
-      message = "Favorilere eklendi.";
+      await _favoriteService.addFavorite(item);
     }
 
-    if (success) await _checkIfFavorite();
-
-    if (mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(message)));
-    }
+    await _checkIfFavorite();
   }
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final avatarRadius = screenWidth * 0.10;
+    final sw = MediaQuery.of(context).size.width;
 
     return Scaffold(
+      extendBodyBehindAppBar: true,
+      extendBody: true,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 1,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: primaryPurple, size: 28),
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
           "Zoozy",
-          style: TextStyle(
-            color: accentColor,
-            fontWeight: FontWeight.bold,
-            fontSize: 22,
-          ),
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
         ),
         centerTitle: true,
         actions: [
           IconButton(
             icon: Icon(
               _isFavorite ? Icons.favorite : Icons.favorite_border,
-              color: accentColor,
+              color: Colors.pinkAccent,
             ),
             onPressed: () => _toggleFavorite(context),
           ),
         ],
       ),
 
-      // 🧱 BODY
+      /// BODY
       body: Stack(
         children: [
+          /// FULL BACKGROUND GRADIENT
           Positioned.fill(
             child: Container(
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFFB39DDB), Color(0xFFF48FB1)],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0xFFB2A4FF),
+                    Color(0xFFFFC1C1),
+                  ],
                 ),
               ),
             ),
           ),
+
+          /// CONTENT
           SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 130, 16, 110),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    CircleAvatar(
-                      radius: avatarRadius,
-                      backgroundImage: AssetImage(widget.userPhoto),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(widget.displayName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.bold,
-                                  color: primaryPurple)),
-                          Text('@${widget.userName}',
-                              style: const TextStyle(color: Colors.grey)),
-                          Row(
-                            children: [
-                              const Icon(Icons.location_on_outlined,
-                                  size: 16, color: Colors.grey),
-                              const SizedBox(width: 4),
-                              Expanded(
-                                child: Text(
-                                  widget.location,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: Colors.grey,
-                                  ),
+                /// PROFİL KARTI
+                Container(
+                  padding: const EdgeInsets.all(22),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(32),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.08),
+                        blurRadius: 30,
+                        offset: const Offset(0, 18),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    children: [
+                      CircleAvatar(
+                        radius: sw * 0.19,
+                        backgroundImage: AssetImage(widget.userPhoto),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        widget.displayName,
+                        style: const TextStyle(
+                          fontSize: 23,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 22),
+
+                      /// MESAJ BUTONU
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Color.fromARGB(255, 152, 134, 250),
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(22),
+                            ),
+                          ),
+                          onPressed: () async {
+                            if (!await GuestAccessService.ensureLoggedIn(
+                                context)) return;
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => ChatConversationScreen(
+                                  contactName: widget.displayName,
+                                  contactUsername: widget.userName,
+                                  contactAvatar: widget.userPhoto,
+                                  phoneNumber: widget.userName,
                                 ),
                               ),
-                            ],
+                            );
+                          },
+                          child: const Text(
+                            "Mesaj Gönder 💬",
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                _buildStatsRow(),
-                const SizedBox(height: 24),
-                _buildSectionTitle('Hakkımda📚'),
-                const SizedBox(height: 8),
-                Text(widget.bio),
-                const SizedBox(height: 24),
-                _buildSectionTitle('Değerlendirmeler ⭐'),
-                const SizedBox(height: 12),
-                ..._comments.map((c) => CommentCard(comment: c)),
-                const SizedBox(height: 20),
-                Center(
-                  child: ElevatedButton.icon(
-                    icon: const Icon(Icons.rate_review),
-                    label: const Text("Yorum Ekle"),
-                    onPressed: () async {
-                      if (!await GuestAccessService.ensureLoggedIn(context))
-                        return;
-                      showDialog(
-                        context: context,
-                        builder: (_) => CommentDialog(
-                          cardId: "caregiver_${widget.userName}",
-                          onCommentAdded: _onCommentAdded,
-                          currentUserName: _currentUserName ?? 'Kullanıcı',
                         ),
-                      );
-                    },
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 40),
+
+                const SizedBox(height: 26),
+
+                _sectionCard(
+                  "Hakkında",
+                  Text(widget.bio, style: const TextStyle(height: 1.6)),
+                ),
+
+                _sectionCard(
+                  "Yorumlar",
+                  Column(
+                    children: [
+                      ..._comments.map((c) => CommentCard(comment: c)),
+                      const SizedBox(height: 14),
+                      ElevatedButton.icon(
+                        icon: const Icon(Icons.rate_review),
+                        label: const Text("Yorum Ekle"),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFF1EFFF),
+                          foregroundColor: primaryPurple,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                        ),
+                        onPressed: () async {
+                          if (!await GuestAccessService.ensureLoggedIn(context))
+                            return;
+                          showDialog(
+                            context: context,
+                            builder: (_) => CommentDialog(
+                              cardId: "caregiver_${widget.userName}",
+                              onCommentAdded: _onCommentAdded,
+                              currentUserName: _currentUserName ?? 'Kullanıcı',
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
         ],
       ),
 
-      // ✅ DOĞRU YER
-      bottomNavigationBar: CustomBottomNavBar(
-        currentIndex: 4,
-        selectedColor: primaryPurple,
-        unselectedColor: Colors.grey,
-        onTap: (index) {
-          if (index == 3) {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (_) => const RequestsScreen()),
-            );
-          } else if (index == 4) {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const ProfileScreen()),
-            );
-          }
-        },
-      ),
-    );
-  }
-
-  // 🔧 Yardımcı Widgetlar
-  Widget _buildStatsRow() {
-    final avgRating = _calculateAverageRating();
-
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
-      decoration: BoxDecoration(
-        color: statCardColor,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        children: [
-          /// ⭐ ORTALAMA YILDIZ PUANI
-          Text(
-            avgRating.toStringAsFixed(1),
-            style: const TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
-              color: primaryPurple,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: List.generate(5, (index) {
-              return Icon(
-                index < avgRating.round() ? Icons.star : Icons.star_border,
-                color: Colors.amber,
-                size: 22,
+      /// BOTTOM NAV
+      bottomNavigationBar: Container(
+        color: Colors.transparent,
+        child: CustomBottomNavBar(
+          currentIndex: 4,
+          selectedColor: primaryPurple,
+          unselectedColor: Colors.grey,
+          onTap: (index) {
+            if (index == 3) {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (_) => const RequestsScreen()),
               );
-            }),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            "${_comments.length} değerlendirme",
-            style: const TextStyle(color: Colors.grey),
-          ),
-
-          const SizedBox(height: 16),
-
-          /// 📩 İLETİŞİME GEÇ BUTONU
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              icon: const Icon(Icons.message, color: Colors.white),
-              label: const Text(
-                "İletişime Geç",
-                style: TextStyle(color: Colors.white),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Color(0xFF7E57C2),
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              onPressed: () async {
-                if (!await GuestAccessService.ensureLoggedIn(context)) return;
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => ChatConversationScreen(
-                      contactName: widget.displayName,
-                      contactUsername: widget.userName,
-                      contactAvatar: widget.userPhoto,
-                      phoneNumber: widget.userName, // yoksa boş bırakılabilir
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
+            } else if (index == 4) {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const ProfileScreen()),
+              );
+            }
+          },
+        ),
       ),
     );
   }
 
-  Widget _buildSectionTitle(String title) {
-    return Text(title,
-        style: const TextStyle(
-            fontSize: 19, fontWeight: FontWeight.bold, color: primaryPurple));
-  }
-
-// 👇 BURAYA EKLE
-  double _calculateAverageRating() {
-    if (_comments.isEmpty) return 0;
-
-    double total = 0;
-    for (var comment in _comments) {
-      total += comment.rating;
-    }
-
-    return total / _comments.length;
+  Widget _sectionCard(String title, Widget child) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 22),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(28),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.06),
+              blurRadius: 25,
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 12),
+            child,
+          ],
+        ),
+      ),
+    );
   }
 }
